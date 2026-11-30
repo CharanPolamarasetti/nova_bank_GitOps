@@ -3,7 +3,7 @@
 # Prereqs: terraform applied, kubectl context pointing at the cluster, helm installed.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-REPO_URL="${1:?usage: bootstrap.sh <gitops-repo-https-url>}"
+REPO_URL="${1:?usage: bootstrap.sh https://github.com/CharanPolamarasetti/nova_bank_GitOps.git}"
 #TF=../terraform/envs/prod
 TF=../nova-bank-platform/nova-bank-platform/terraform/envs/prod
 
@@ -11,11 +11,10 @@ ESO_ROLE=$(terraform -chdir="$TF" output -raw eso_role_arn)
 REG=$(terraform -chdir="$TF" output -raw ecr_registry)
 
 echo ">> Rendering placeholders (ESO role, ECR registry, repo URL)"
-grep -rl -E '__(ESO_ROLE_ARN|ECR_REGISTRY|GITOPS_REPO_URL)__' --include='*.yaml' . | grep -v '^./legacy/' | \
-  xargs -r sed -i "s|__ESO_ROLE_ARN__|${ESO_ROLE}|g;s|__ECR_REGISTRY__|${REG}|g;s|__GITOPS_REPO_URL__|${REPO_URL}|g"
+find . -path ./legacy -prune -o -name '*.yaml' -type f -exec sed -i "s|__ESO_ROLE_ARN__|${ESO_ROLE}|g;s|__ECR_REGISTRY__|${REG}|g;s|__GITOPS_REPO_URL__|${REPO_URL}|g" {} +
 
 echo ">> Commit + push the rendered files, then press Enter (ArgoCD reads from Git)"
-echo "   git add -A && git commit -m 'render env values' && git push origin main"
+echo "   git add -A && git commit -m 'render env values' && git push origin master"
 read -r _
 
 echo ">> Installing ArgoCD"
