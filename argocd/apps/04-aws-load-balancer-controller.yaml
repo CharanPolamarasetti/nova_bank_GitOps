@@ -14,6 +14,9 @@ spec:
     helm:
       releaseName: aws-load-balancer-controller
       values: |
+        createIngressClassResource: false
+        ingressClassParams:
+          create: false
         clusterName: novabank-prod
         region: ap-south-1
         vpcId: vpc-0d403f1902da5b23f
