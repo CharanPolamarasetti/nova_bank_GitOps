@@ -1,7 +1,7 @@
 environment: dev
 image:
   repository: 285065163560.dkr.ecr.ap-south-1.amazonaws.com/novabank/novabank_frontend
-  tag: "v1"
+  tag: "86701064dc"
 replicaCount: 1
 containerPort: 8080
 service: {port: 80}
@@ -15,4 +15,4 @@ securityContext: {allowPrivilegeEscalation: false, capabilities: null}
 ingress: {enabled: true, className: alb, path: /, healthcheckPath: /}
 autoscaling: {enabled: false}
 networkPolicy:
-  allowFromCidrs: ["10.20.0.0/16"]   # ALB (pod-IP target mode) lives in the VPC
+  allowFromCidrs: ["10.20.0.0/16"] # ALB (pod-IP target mode) lives in the VPC
