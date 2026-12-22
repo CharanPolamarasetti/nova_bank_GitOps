@@ -1,6 +1,6 @@
 environment: prod
 image:
-  repository: 285065163560.dkr.ecr.ap-south-1.amazonaws.com/novabank/customer_service
+  repository: 285065163560.dkr.ecr.ap-south-1.amazonaws.com/novabank/customer-service
   tag: "v1"
 replicaCount: 3
 startupProbe: {enabled: true, periodSeconds: 10, failureThreshold: 30}
