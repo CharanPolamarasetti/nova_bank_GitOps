@@ -12,7 +12,14 @@ resources:
 # Matches the live manifest; tighten (runAsNonRoot + drop ALL) once the image's USER is confirmed numeric
 podSecurityContext: {runAsNonRoot: false, seccompProfile: {type: RuntimeDefault}}
 securityContext: {allowPrivilegeEscalation: false, capabilities: null}
-ingress: {enabled: true, className: alb, scheme: internet-facing, path: /, healthcheckPath: /}
+ingress:
+  enabled: true
+  className: alb
+  scheme: internet-facing
+  path: /
+  healthcheckPath: /
+  annotations:
+    alb.ingress.kubernetes.io/subnets: subnet-07fcd809ad4f86c88, subnet-01166097e577f99fb
 autoscaling: {enabled: false}
 networkPolicy:
   allowFromCidrs: ["10.20.0.0/16"]   # ALB (pod-IP target mode) lives in the VPC
