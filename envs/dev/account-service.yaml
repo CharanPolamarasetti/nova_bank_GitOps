@@ -1,6 +1,6 @@
 environment: dev
 image:
-  repository: 285065163560.dkr.ecr.ap-south-1.amazonaws.com/novabank/account_service
+  repository: 285065163560.dkr.ecr.ap-south-1.amazonaws.com/novabank/account-service
   tag: "v1"
 replicaCount: 1
 containerPort: 8082
