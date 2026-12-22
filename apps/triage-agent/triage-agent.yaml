@@ -1,0 +1,90 @@
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: triage-slack
+  namespace: triage
+spec:
+  refreshInterval: 1h
+  secretStoreRef: {kind: ClusterSecretStore, name: aws-secrets-manager}
+  target: {name: triage-slack}
+  data:
+    - secretKey: SLACK_WEBHOOK_URL
+      remoteRef: {key: novabank/prod/slack-webhook}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: triage-agent
+  namespace: triage
+  labels: {app: triage-agent}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: triage-agent}
+  template:
+    metadata:
+      labels: {app: triage-agent}
+    spec:
+      serviceAccountName: triage-agent
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: triage-agent
+          image: 285065163560.dkr.ecr.ap-south-1.amazonaws.com/novabank/triage-agent:v1
+          ports: [{name: http, containerPort: 8080}]
+          env:
+            - {name: BEDROCK_REGION, value: ap-south-1}
+            - {name: BEDROCK_MODEL_ID, value: apac.amazon.nova-lite-v1:0}
+            - {name: PROM_URL, value: "http://kps-prometheus.monitoring.svc:9090"}
+            - {name: DEDUPE_MINUTES, value: "15"}
+            - {name: PUBLIC_BASE_URL, value: "http://localhost:8090"}   # POC: click Approve/Reject while port-forwarding
+            - {name: LOG_LEVEL, value: INFO}
+            - {name: PYTHONDONTWRITEBYTECODE, value: "1"}               # read-only rootfs: never write .pyc into the image
+            - {name: TMPDIR, value: /tmp}                                # writable emptyDir below
+            - {name: HOME, value: /tmp}                                  # writable home for the non-root uid 10001
+          envFrom:
+            - secretRef: {name: triage-slack}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: ["ALL"]}
+          resources:
+            requests: {cpu: 50m, memory: 128Mi}
+            limits: {memory: 256Mi}
+          readinessProbe:
+            httpGet: {path: /healthz, port: http}
+            initialDelaySeconds: 5
+          livenessProbe:
+            httpGet: {path: /healthz, port: http}
+            initialDelaySeconds: 15
+          volumeMounts:
+            - {name: tmp, mountPath: /tmp}   # writable scratch; the image root stays read-only
+      volumes:
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: triage-agent
+  namespace: triage
+spec:
+  selector: {app: triage-agent}
+  ports: [{name: http, port: 8080, targetPort: http}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: triage-agent-allow-alertmanager
+  namespace: triage
+spec:
+  podSelector:
+    matchLabels: {app: triage-agent}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: monitoring}
+      ports: [{port: 8080, protocol: TCP}]

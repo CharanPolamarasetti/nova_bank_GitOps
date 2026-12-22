@@ -9,9 +9,9 @@ aws ecr get-login-password --region $REGION | docker login --username AWS --pass
 
 for svc in account-service customer-service frontend; do
   case "$svc" in
-    account-service)  ecr_repo="novabank/account_service" ;;
-    customer-service) ecr_repo="novabank/customer_service" ;;
-    frontend)         ecr_repo="novabank/novabank_frontend" ;;
+    account-service)  ecr_repo="novabank/account-service" ;;
+    customer-service) ecr_repo="novabank/customer-service" ;;
+    frontend)         ecr_repo="novabank/frontend" ;;
   esac
 
   docker pull "$HUB/novabank-$svc:$SRC"
